@@ -63,6 +63,7 @@ function marker(status, t, ink) {
 }
 
 const PINE = "#283128"; // brand ink: text and marks on the ochre fill
+const YZ = "#c8102e";   // the Yorizon login's chip (COS-376)
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 const WORD = { blocked: "needs you", working: "working", done: "done", idle: "idle" };
 
@@ -148,8 +149,11 @@ export default class Spaces extends View {
           let j;
           try { j = JSON.parse(line.slice(tab + 1)); } catch { continue; }
           const ctx = j?.context_window?.remaining_percentage;
-          agents[m ? `${m}/${line.slice(0, tab)}` : line.slice(0, tab)] = { ctx: typeof ctx === "number" ? ctx : null };
-          const w = j?.rate_limits?.seven_day;
+          // `yz` (the Yorizon corporate login, COS-376) marks its saved input; that account
+          // has its own 7-day window, so it never feeds the personal week bar.
+          const yz = j?.profile === "yorizon";
+          agents[m ? `${m}/${line.slice(0, tab)}` : line.slice(0, tab)] = { ctx: typeof ctx === "number" ? ctx : null, yz };
+          const w = yz ? null : j?.rate_limits?.seven_day;
           // The freshest window: latest reset, then the most used (use only grows within a window).
           if (typeof w?.used_percentage === "number" && typeof w?.resets_at === "number"
             && (!week || w.resets_at > week.resets_at || (w.resets_at === week.resets_at && w.used_percentage > week.used_percentage))) week = w;
@@ -521,7 +525,8 @@ export default class Spaces extends View {
     const need = a.status === "blocked";
     const name = agentName(a, tab, ps);
     const ink = need ? PINE : t.dim;
-    const ctx = (shared("claude.status")?.agents ?? {})[a.address]?.ctx;
+    const st = (shared("claude.status")?.agents ?? {})[a.address];
+    const ctx = st?.ctx;
     // How long it has been in this state, or the minute it finished.
     const when = a.status === "working" && tab?.working_since ? since(tab.working_since)
       : need && tab?.changed_at ? since(tab.changed_at)
@@ -556,6 +561,10 @@ export default class Spaces extends View {
       .child(h_flex().gap(8).items_center()
         .child(marker(a.status, t, ink))
         .child(bare ? says : div().flex_1().min_w(0).truncate().text_color(need ? PINE : t.foreground).child(name))
+        // The Yorizon login, impossible to miss: a fixed red chip, the same as the
+        // status line's badge, whatever the theme (white on #c8102e clears 5.9:1).
+        .when(Boolean(st?.yz), (el) => el.child(div().flex_none().px(5).rounded(3).bg(YZ)
+          .text_color("#ffffff").text_size(9.5).font_semibold().child("YORIZON")))
         // Context left, red once under a fifth, as in the terminal's status line.
         .when(typeof ctx === "number", (el) => el.child(div().flex_none().text_size(10.5)
           .text_color(ctx < 20 && !need ? t.ansi1 : ink).child(`ctx ${Math.round(ctx)}%`))))

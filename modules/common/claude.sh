@@ -32,3 +32,26 @@ claude() {
   MCP_STOLPERFALLE_PUBLIC_URL="http://100.89.96.56:8716" MCP_STOLPERFALLE_API_KEY="$key" \
     command claude "$@"
 }
+
+# Claude Code on the Yorizon corporate login (COS-376, 30 Nov 2026): a second profile
+# next to the personal one, so both run side by side. CLAUDE_CONFIG_DIR gives it its own
+# login and global state (.claude.json); everything Casey set up is shared through
+# symlinks to ~/.claude, so skills, hooks, settings, rules, memory and session history are
+# the same in both. The fleet status line opens with a red YORIZON badge in this profile,
+# and the Herdr Spaces sidebar puts a red YORIZON chip on its agent row.
+# First run: /login with the Yorizon account. The user MCP servers are seeded once from
+# ~/.claude.json; the claude.ai connectors belong to the account, not to this folder.
+yz() {
+  local p="$HOME/.claude-yorizon" item
+  mkdir -p "$p"
+  for item in CLAUDE.md agents agent-memory chrome commands companion-core companion-memory \
+      dev-mods hooks plugins projects rules settings.json settings.local.json setup-roles \
+      skills statusline-command.sh; do
+    [ -e "$HOME/.claude/$item" ] && [ ! -e "$p/$item" ] && ln -s "$HOME/.claude/$item" "$p/$item"
+  done
+  if [ ! -e "$p/.claude.json" ] && [ -f "$HOME/.claude.json" ]; then
+    (umask 077; jq '{mcpServers, theme, claudeInChromeDefaultEnabled} | with_entries(select(.value != null))' \
+      "$HOME/.claude.json" > "$p/.claude.json")
+  fi
+  CLAUDE_CONFIG_DIR="$p" claude "$@"
+}
