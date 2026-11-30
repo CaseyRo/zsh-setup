@@ -28,8 +28,14 @@ claude() {
   if [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" || -n "$(op account list 2>/dev/null </dev/null)" ]]; then
     key="$(op read 'op://terminal access/2sbzzz2lp7v5hlrig6xqnr3tlq/API key' 2>/dev/null </dev/null)"
   fi
+  # Links Claude opens (artifacts, logins) go to the browser that holds that login (COS-389):
+  # Chrome for the personal one, Edge for yz. Claude Code runs $BROWSER, else `open`.
+  # macOS only; elsewhere Claude keeps its own default.
+  local browser="${BROWSER:-}"
+  [[ "$OSTYPE" == darwin* && -x "${ZSH_SETUP_FOLDER:-$HOME/dev/zsh-setup}/bin/claude-browser" ]] &&
+    browser="${ZSH_SETUP_FOLDER:-$HOME/dev/zsh-setup}/bin/claude-browser"
   # Tailnet, not the public origin: mcp-*.cdit-dev.de sits behind Cloudflare Access (CDI-1717).
-  MCP_STOLPERFALLE_PUBLIC_URL="http://100.89.96.56:8716" MCP_STOLPERFALLE_API_KEY="$key" \
+  BROWSER="$browser" MCP_STOLPERFALLE_PUBLIC_URL="http://100.89.96.56:8716" MCP_STOLPERFALLE_API_KEY="$key" \
     command claude "$@"
 }
 
