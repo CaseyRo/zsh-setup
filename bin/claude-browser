@@ -1,0 +1,14 @@
+#!/bin/sh
+# Claude Code's $BROWSER (COS-389): open a link in the browser that holds the login it belongs to.
+# The yz profile (CLAUDE_CONFIG_DIR=~/.claude-yorizon) is the Yorizon corporate login, signed in
+# in Edge. Every other session is the personal login, signed in in Chrome, so its claude.ai
+# artifacts open there. The system default (Edge on the work Mac) is left alone, so a Yorizon
+# link opened any other way still lands in Edge. A browser that isn't installed falls back to
+# the system default.
+case "${CLAUDE_CONFIG_DIR:-}" in
+  *claude-yorizon*) app="Microsoft Edge" ;;
+  *)                app="Google Chrome" ;;
+esac
+for url in "$@"; do
+  open -a "$app" "$url" 2>/dev/null || open "$url"
+done
