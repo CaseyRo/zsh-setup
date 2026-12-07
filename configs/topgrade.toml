@@ -16,13 +16,13 @@ assume_yes = true
 cleanup = true
 
 # Don't ask to retry failed steps
-no_retry = true
+ask_retry = false
 
 # mas 7 needs sudo for `mas upgrade` and hangs on the password prompt; update App Store apps in the App Store
 disable = ["mas"]
 
 # Skip sending a notification when done (we're running this manually anyway)
-skip_notify = true
+notify_end = "never"
 
 # Display time spent on each step
 display_time = true
