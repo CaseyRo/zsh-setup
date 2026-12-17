@@ -101,7 +101,7 @@ if [[ $EUID -eq 0 ]]; then
             if [[ "$SCRIPT_DIR_ROOT" == /root* ]]; then
                 TARGET_DIR="$NEW_HOME/.zsh-setup"
                 echo "Copying zsh-setup to $TARGET_DIR..."
-                cp -r "$SCRIPT_DIR_ROOT" "$TARGET_DIR"
+                cp -R "$SCRIPT_DIR_ROOT" "$TARGET_DIR"
                 chown -R "$NEW_USERNAME":"$NEW_USERNAME" "$TARGET_DIR"
                 SCRIPT_DIR_ROOT="$TARGET_DIR"
             else
