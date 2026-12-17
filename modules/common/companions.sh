@@ -13,6 +13,8 @@
 #
 #   ccc    companion-casey      casey-<host>
 #   ccy    companion-yorizon    yorizon-<host>
+#   ccyz   companion-yorizon    yorizon-yz-<host>, on the Yorizon corporate login (`yz`, claude.sh);
+#          no Remote Control, which Yorizon's policy blocks (Casey, 17 Dec 2026)
 #   ccsk   companion-storykeep  storykeep-<host>
 #   ccben  companion-ben        ben-<host>
 #
@@ -37,9 +39,16 @@
 # caseys-air, NB-Romkes-1-A), `hostname -s` elsewhere.
 
 _cc_companion() {
-    local slug="$1" host choice default
+    local slug="$1" host choice default name run=claude
     shift
     host=$(scutil --get LocalHostName 2>/dev/null || hostname -s)
+    # CC_COMPANION_LOGIN=yz (ccyz) runs the companion on the Yorizon login, under its own name so
+    # the ccy autostart, which looks for `--remote-control yorizon-<host>`, never mistakes it for ccy.
+    name="${slug}-${host}"
+    local rc=(--remote-control "$name")
+    if [[ "${CC_COMPANION_LOGIN:-}" == yz ]]; then
+        run=yz name="${slug}-yz-${host}" rc=()
+    fi
     case "$slug" in
         casey)     default=fable ;;
         storykeep) default=sonnet ;;
@@ -71,7 +80,7 @@ _cc_companion() {
         mem=(--settings "{\"autoMemoryDirectory\":\"~/.claude/companion-memory/${slug}\"}")
     (
         cd "$HOME/dev" || return 1
-        claude --remote-control "${slug}-${host}" -n "${slug}-${host}" \
+        "$run" "${rc[@]}" -n "$name" \
             "${mem[@]}" --permission-mode auto "$@" "/companion-${slug}${CC_COMPANION_MODE:+ $CC_COMPANION_MODE}"
     )
 }
@@ -79,6 +88,7 @@ _cc_companion() {
 if command -v claude >/dev/null 2>&1; then
     ccc()   { _cc_companion casey "$@"; }
     ccy()   { _cc_companion yorizon "$@"; }
+    ccyz()  { CC_COMPANION_LOGIN=yz _cc_companion yorizon "$@"; }
     ccsk()  { _cc_companion storykeep "$@"; }
     ccben() { _cc_companion ben "$@"; }
 fi
