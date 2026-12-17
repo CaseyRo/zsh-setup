@@ -24,8 +24,13 @@ unset CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_CHILD_NOTES_DIR \
 # Asana-started session before claude ran (COS-294, 25 Nov 2026). So read only when op has an
 # account or a service account token; `op account list` never prompts.
 claude() {
-  local key=""
-  if [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" || -n "$(op account list 2>/dev/null </dev/null)" ]]; then
+  local key="" url="http://100.89.96.56:8716"
+  # The Yorizon profile gets Stolperfalle as MCP tools through its portal, new-mcp.cdit-dev.de
+  # (COS-770, 17 Dec 2026). The tailnet URL below is out of reach from the work Mac, so its
+  # hooks got no answer there since 26 Oct: yz sessions run without the two vars, and the
+  # hooks exit silently.
+  [[ "${CLAUDE_CONFIG_DIR:-}" == "$HOME/.claude-yorizon" ]] && url=""
+  if [[ -n "$url" ]] && [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" || -n "$(op account list 2>/dev/null </dev/null)" ]]; then
     key="$(op read 'op://terminal access/2sbzzz2lp7v5hlrig6xqnr3tlq/API key' 2>/dev/null </dev/null)"
   fi
   # Links Claude opens (artifacts, logins) go to the browser that holds that login (COS-389):
@@ -35,7 +40,7 @@ claude() {
   [[ "$OSTYPE" == darwin* && -x "${ZSH_SETUP_FOLDER:-$HOME/dev/zsh-setup}/bin/claude-browser" ]] &&
     browser="${ZSH_SETUP_FOLDER:-$HOME/dev/zsh-setup}/bin/claude-browser"
   # Tailnet, not the public origin: mcp-*.cdit-dev.de sits behind Cloudflare Access (CDI-1717).
-  BROWSER="$browser" MCP_STOLPERFALLE_PUBLIC_URL="http://100.89.96.56:8716" MCP_STOLPERFALLE_API_KEY="$key" \
+  BROWSER="$browser" MCP_STOLPERFALLE_PUBLIC_URL="$url" MCP_STOLPERFALLE_API_KEY="$key" \
     command claude "$@"
 }
 
